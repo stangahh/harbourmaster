@@ -50,11 +50,12 @@ public final class RouteLeg {
         return steps.stream().allMatch(step -> step.kind == TravelStep.Kind.SAIL);
     }
 
-    public TravelStep nextStep() {
+    public Port nextCharterDestination() {
         if (steps.isEmpty()) {
             return null;
         }
-        return steps.get(nextStepIndex());
+        TravelStep step = steps.get(nextStepIndex());
+        return step.kind == TravelStep.Kind.CHARTER ? step.destination : null;
     }
 
     public int nextStepIndex() {

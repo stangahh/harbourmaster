@@ -4,26 +4,47 @@ import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 
+import com.harbourmaster.ApiStub;
 import com.harbourmaster.model.Port;
 import com.harbourmaster.model.RouteLeg;
+import com.harbourmaster.model.TravelMethod;
 import com.harbourmaster.model.TravelStep;
 import java.util.List;
+import net.runelite.api.MenuEntry;
 import net.runelite.api.coords.WorldPoint;
 import org.junit.Test;
 
 public class CharterMenuSwapperTest {
+    private static MenuEntry entry(String option) {
+        return entry(option, "Trader Crewmember", false);
+    }
+
+    private static MenuEntry entry(String option, String target, boolean deprioritized) {
+        return ApiStub.of(MenuEntry.class, (method, arguments) -> {
+            switch (method) {
+                case "getOption":
+                    return option;
+                case "getTarget":
+                    return target;
+                case "isDeprioritized":
+                    return deprioritized;
+                default:
+                    throw new AssertionError(method);
+            }
+        });
+    }
+
     @Test
-    public void parsesCharterTargetPort() {
-        TravelStep step = new TravelStep(TravelStep.Kind.CHARTER, "Charter to Aldarin", 10, List.of());
-        assertEquals(Port.ALDARIN, CharterMenuSwapper.targetPort(step));
-
-        TravelStep pandemonium = new TravelStep(TravelStep.Kind.CHARTER, "Charter to The Pandemonium", 10, List.of());
-        assertEquals(Port.PANDEMONIUM, CharterMenuSwapper.targetPort(pandemonium));
-
-        TravelStep sail = new TravelStep(TravelStep.Kind.SAIL, "Sail to Aldarin", 10, List.of());
-        assertNull(CharterMenuSwapper.targetPort(sail));
+    public void onlyCharterStepsExposeACharterDestination() {
+        for (TravelMethod charter : CharterRoutes.getMethods()) {
+            RouteLeg leg = charter.leg(charter.origin, charter.destination);
+            assertEquals(charter.destination, leg.nextCharterDestination());
+        }
+        RouteLeg sail = new RouteLeg(Port.PORT_SARIM, Port.ALDARIN, 10, List.of());
+        assertNull(sail.nextCharterDestination());
     }
 
     @Test
@@ -36,37 +57,40 @@ public class CharterMenuSwapperTest {
 
     @Test
     public void prioritizesMatchingHyphenatedCharterToDestinationOverGenericCharter() {
-        String[] options = {"Trade", "Charter", "Charter-to Prifddinas", "Talk-to"};
-        String[] targets = {"Trader Crewmember", "Trader Crewmember", "Trader Crewmember", "Trader Crewmember"};
-        assertEquals(2, CharterMenuSwapper.selectSwapIndex(options, targets, Port.PRIFDDINAS));
+        MenuEntry direct = entry("Charter-to Prifddinas");
+        MenuEntry[] entries = {direct, entry("Charter"), entry("Talk-to")};
+        assertTrue(CharterMenuSwapper.promoteCharter(entries, Port.PRIFDDINAS));
+        assertSame(direct, entries[2]);
     }
 
     @Test
     public void prioritizesMatchingCharterToDestinationOverGenericCharter() {
-        String[] options = {"Trade", "Charter", "Charter to Aldarin", "Talk-to"};
-        String[] targets = {"Trader Crewmember", "Trader Crewmember", "Trader Crewmember", "Trader Crewmember"};
-        assertEquals(2, CharterMenuSwapper.selectSwapIndex(options, targets, Port.ALDARIN));
+        MenuEntry direct = entry("Charter to Aldarin");
+        MenuEntry[] entries = {entry("Charter"), direct, entry("Talk-to")};
+        assertTrue(CharterMenuSwapper.promoteCharter(entries, Port.ALDARIN));
+        assertSame(direct, entries[2]);
     }
 
     @Test
     public void fallsBackToGenericCharterWhenDirectOptionDoesNotMatchStep() {
-        String[] options = {"Trade", "Charter", "Charter-to Brimhaven", "Talk-to"};
-        String[] targets = {"Trader Crewmember", "Trader Crewmember", "Trader Crewmember", "Trader Crewmember"};
-        assertEquals(1, CharterMenuSwapper.selectSwapIndex(options, targets, Port.ALDARIN));
+        MenuEntry charter = entry("Charter");
+        MenuEntry[] entries = {charter, entry("Charter-to Brimhaven"), entry("Talk-to")};
+        assertTrue(CharterMenuSwapper.promoteCharter(entries, Port.ALDARIN));
+        assertSame(charter, entries[2]);
     }
 
     @Test
     public void skipsDeprioritizedEntries() {
-        String[] options = {"Trade", "Charter", "Charter-to Prifddinas", "Walk here"};
-        String[] targets = {"Trader Crewmember", "Trader Crewmember", "Trader Crewmember", ""};
-        assertEquals(
-                1,
-                CharterMenuSwapper.selectSwapIndex(
-                        options, targets, new boolean[] {false, false, true, false}, Port.PRIFDDINAS));
-        assertEquals(
-                -1,
-                CharterMenuSwapper.selectSwapIndex(
-                        options, targets, new boolean[] {true, true, true, false}, Port.PRIFDDINAS));
+        MenuEntry direct = entry("Charter-to Prifddinas", "Trader Crewmember", true);
+        MenuEntry walk = entry("Walk here", "", false);
+        MenuEntry charter = entry("Charter");
+        MenuEntry[] entries = {charter, direct, walk};
+        assertTrue(CharterMenuSwapper.promoteCharter(entries, Port.PRIFDDINAS));
+        assertSame(charter, entries[2]);
+
+        MenuEntry[] ignored = {entry("Charter", "Trader Crewmember", true), direct, walk};
+        assertFalse(CharterMenuSwapper.promoteCharter(ignored, Port.PRIFDDINAS));
+        assertSame(walk, ignored[2]);
     }
 
     @Test
@@ -79,16 +103,21 @@ public class CharterMenuSwapperTest {
 
     @Test
     public void ignoresNonTraderCrewmemberEntries() {
-        String[] options = {"Charter-to Aldarin", "Charter"};
-        String[] targets = {"Shopkeeper", "Shopkeeper"};
-        assertEquals(-1, CharterMenuSwapper.selectSwapIndex(options, targets, Port.ALDARIN));
+        MenuEntry[] entries = {
+            entry("Charter-to Aldarin", "Shopkeeper", false), entry("Charter", "Shopkeeper", false), entry("Talk-to")
+        };
+        assertFalse(CharterMenuSwapper.promoteCharter(entries, Port.ALDARIN));
     }
 
     @Test
     public void promotesSelectedEntryToLastSlotPreservingOrder() {
-        String[] entries = {"Cancel", "Examine", "Charter", "Charter to Aldarin", "Talk-to"};
-        String[] reordered = CharterMenuSwapper.promoteToTop(entries, 3);
-        assertArrayEquals(new String[] {"Cancel", "Examine", "Charter", "Talk-to", "Charter to Aldarin"}, reordered);
+        MenuEntry charter = entry("Charter");
+        MenuEntry direct = entry("Charter-to Aldarin");
+        MenuEntry trade = entry("Trade");
+        MenuEntry talk = entry("Talk-to");
+        MenuEntry[] entries = {charter, direct, trade, talk};
+        assertTrue(CharterMenuSwapper.promoteCharter(entries, Port.ALDARIN));
+        assertArrayEquals(new MenuEntry[] {charter, trade, talk, direct}, entries);
     }
 
     @Test
@@ -106,10 +135,11 @@ public class CharterMenuSwapperTest {
     public void routeLegNextStepSkipsSinglePointSailPrefix() {
         TravelStep trivialSail =
                 new TravelStep(TravelStep.Kind.SAIL, "Sail", 0, List.of(new WorldPoint(3000, 3000, 0)));
-        TravelStep charter = new TravelStep(TravelStep.Kind.CHARTER, "Charter to Civitas illa Fortis", 10, List.of());
+        TravelStep charter =
+                new TravelStep(TravelStep.Kind.CHARTER, "Charter", 10, List.of(), Port.CIVITAS_ILLA_FORTIS);
         RouteLeg leg =
                 new RouteLeg(Port.PORT_SARIM, Port.CIVITAS_ILLA_FORTIS, 0, List.of(), List.of(trivialSail, charter));
         assertEquals(1, leg.nextStepIndex());
-        assertEquals(Port.CIVITAS_ILLA_FORTIS, CharterMenuSwapper.targetPort(leg.nextStep()));
+        assertEquals(Port.CIVITAS_ILLA_FORTIS, leg.nextCharterDestination());
     }
 }

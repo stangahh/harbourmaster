@@ -54,13 +54,13 @@ public final class TravelMethod {
 
     public RouteLeg leg(Port from, Port to) {
         TravelStep transport = new TravelStep(
-                kind, instruction, ticks, arrival == null ? List.of(to.navigationLocation) : List.of(arrival));
+                kind, instruction, ticks, List.of(arrival == null ? to.navigationLocation : arrival), to);
         if (arrival == null || kind == TravelStep.Kind.SUMMON) {
             return new RouteLeg(from, to, 0, List.of(), List.of(transport));
         }
         // Dock walks are estimates, not collision checked walking paths.
         TravelStep walk = new TravelStep(
-                TravelStep.Kind.WALK, "Go to " + to.name + " dock", walkingTicks, List.of(to.navigationLocation));
+                TravelStep.Kind.WALK, "Go to " + to.name + " dock", walkingTicks, List.of(to.navigationLocation), to);
         return new RouteLeg(from, to, 0, List.of(), List.of(transport, walk));
     }
 

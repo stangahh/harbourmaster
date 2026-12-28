@@ -17,11 +17,17 @@ public final class TravelStep {
     public final String instruction;
     public final double ticks;
     public final List<WorldPoint> points;
+    public final Port destination;
 
     public TravelStep(Kind kind, String instruction, double ticks, List<WorldPoint> points) {
+        this(kind, instruction, ticks, points, null);
+    }
+
+    public TravelStep(Kind kind, String instruction, double ticks, List<WorldPoint> points, Port destination) {
         this.kind = kind;
         this.instruction = instruction;
         this.ticks = ticks;
         this.points = List.copyOf(points);
+        this.destination = destination;
     }
 }

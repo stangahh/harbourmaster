@@ -55,6 +55,7 @@ import net.runelite.api.Client;
 import net.runelite.api.GameState;
 import net.runelite.api.IndexDataBase;
 import net.runelite.api.KeyCode;
+import net.runelite.api.Menu;
 import net.runelite.api.MenuAction;
 import net.runelite.api.MenuEntry;
 import net.runelite.api.QuestState;
@@ -255,21 +256,10 @@ public class HarbourmasterPlugin extends Plugin {
         if (destination == null) {
             return;
         }
-        MenuEntry[] entries = client.getMenuEntries();
-        if (entries == null || entries.length <= 1) {
-            return;
-        }
-        String[] options = new String[entries.length];
-        String[] targets = new String[entries.length];
-        boolean[] deprioritized = new boolean[entries.length];
-        for (int index = 0; index < entries.length; index++) {
-            options[index] = entries[index].getOption();
-            targets[index] = entries[index].getTarget();
-            deprioritized[index] = entries[index].isDeprioritized();
-        }
-        int swapIndex = CharterMenuSwapper.selectSwapIndex(options, targets, deprioritized, destination);
-        if (swapIndex >= 0 && swapIndex < entries.length - 1) {
-            client.setMenuEntries(CharterMenuSwapper.promoteToTop(entries, swapIndex));
+        Menu menu = client.getMenu();
+        MenuEntry[] entries = menu.getMenuEntries();
+        if (CharterMenuSwapper.promoteCharter(entries, destination)) {
+            menu.setMenuEntries(entries);
         }
     }
 
@@ -721,10 +711,10 @@ public class HarbourmasterPlugin extends Plugin {
 
     public Port getActiveCharterDestination() {
         HarbourmasterSnapshot state = snapshot;
-        if (!isGuidanceActive() || !state.loggedIn || state.currentLeg == null || state.currentLeg.sailingOnly()) {
+        if (!isGuidanceActive() || !state.loggedIn || state.currentLeg == null) {
             return null;
         }
-        return CharterMenuSwapper.targetPort(state.currentLeg.nextStep());
+        return state.currentLeg.nextCharterDestination();
     }
 
     public boolean isGuidanceActive() {
