@@ -181,10 +181,34 @@ public class TravelTrackerTest {
         return new RouteOptimizer(graph, tracker.read(client, tasks, config, null)).optimize(start, tasks);
     }
 
+    @Test
+    public void remindsOnlyWhenTheBoatCanSafelyBeSummoned() {
+        TravelContext away = travel(Port.PORT_SARIM, false);
+        assertTrue(remind(PlanningGoal.SOUP_FASTEST, Port.ALDARIN, away, 1, false));
+        assertTrue(remind(PlanningGoal.SOUP_FASTEST, Port.SUNSET_COAST, away, 2, false));
+
+        assertFalse(remind(PlanningGoal.SOUP_EASY, Port.ALDARIN, away, 1, false));
+        assertFalse(remind(PlanningGoal.SOUP_FASTEST, Port.PORT_SARIM, away, 1, false));
+        assertFalse(remind(PlanningGoal.SOUP_FASTEST, null, away, 1, false));
+        assertFalse(remind(PlanningGoal.SOUP_FASTEST, Port.ALDARIN, travel(Port.ALDARIN, false), 1, false));
+        assertFalse(remind(PlanningGoal.SOUP_FASTEST, Port.ALDARIN, travel(null, false), 1, false));
+        assertFalse(remind(PlanningGoal.SOUP_FASTEST, Port.ALDARIN, travel(Port.PORT_SARIM, true), 1, false));
+        assertFalse(remind(PlanningGoal.SOUP_FASTEST, Port.ALDARIN, away, 0, false));
+        assertFalse(remind(PlanningGoal.SOUP_FASTEST, Port.ALDARIN, away, 1, true));
+    }
+
     private static boolean usesSummon(RoutePlan plan) {
         assertTrue(plan.available);
         return plan.legs.stream()
                 .flatMap(leg -> leg.steps.stream())
                 .anyMatch(step -> step.kind == TravelStep.Kind.SUMMON);
+    }
+
+    private static boolean remind(PlanningGoal mode, Port dock, TravelContext travel, int focus, boolean loaded) {
+        return TravelTracker.shouldSummon(mode, dock, travel, focus, loaded);
+    }
+
+    private static TravelContext travel(Port boatPort, boolean aboard) {
+        return new TravelContext(1, boatPort, null, aboard, false, List.of(), List.of());
     }
 }

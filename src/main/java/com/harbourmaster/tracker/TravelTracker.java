@@ -5,6 +5,7 @@ import com.harbourmaster.data.BoatSize;
 import com.harbourmaster.data.CharterRoutes;
 import com.harbourmaster.data.SailingMoves;
 import com.harbourmaster.model.ActiveTask;
+import com.harbourmaster.model.PlanningGoal;
 import com.harbourmaster.model.Port;
 import com.harbourmaster.model.TravelContext;
 import com.harbourmaster.model.TravelMethod;
@@ -84,6 +85,20 @@ public final class TravelTracker {
 
     private static int routeBoat(Client client, TravelContext travel) {
         return travel == null ? client.getVarbitValue(VarbitID.SAILING_LAST_PERSONAL_BOAT_BOARDED) : travel.boat;
+    }
+
+    public static boolean shouldSummon(PlanningGoal goal, Port dock, TravelContext travel, int focus, boolean loaded) {
+        return goal.hunts(dock)
+                && !travel.aboard
+                && travel.boatPort != null
+                && travel.boatPort != dock
+                && focus > 0
+                // Summoning destroys task cargo in the hold.
+                && !loaded;
+    }
+
+    public int teleportFocus(Client client, int boat) {
+        return boat >= 1 && boat <= FOCUS.length ? client.getVarbitValue(FOCUS[boat - 1]) : 0;
     }
 
     public double speed(Client client, TravelContext travel) {

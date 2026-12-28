@@ -16,11 +16,16 @@ public final class CourierTimeModel {
     }
 
     public double experiencePerHour(RoutePlan route, int experience) {
+        return experiencePerHour(route, experience, 0);
+    }
+
+    double experiencePerHour(RoutePlan route, int experience, double returnTicks) {
         if (!route.available || route.stops.isEmpty()) {
             return 0;
         }
 
         double ticks = elapsedTicks
+                + returnTicks
                 + route.legs.stream().mapToDouble(CourierTimeModel::travelTicks).sum();
         for (RouteStop stop : route.stops) {
             ticks += stop.events.size();

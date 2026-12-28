@@ -146,7 +146,7 @@ final class TravelRoutePlanner {
 
     private Journey[] journeys(
             Visit visit, RouteEvent event, boolean loaded, boolean initial, WorldPoint boatPosition) {
-        boolean accept = event.action == RouteEvent.Action.ACCEPT;
+        boolean accept = event.visitsBoard();
         if (visit.player == null || visit.boat == null) {
             return initialJourneys.computeIfAbsent(
                     Arrays.asList(visit.player, visit.boat, event.port, accept, loaded, initial, boatPosition),
@@ -172,10 +172,15 @@ final class TravelRoutePlanner {
             Visit visit, RouteEvent event, boolean loaded, boolean initial, WorldPoint boatPosition) {
         List<Journey> result = new ArrayList<>();
         boolean canLeave = !travel.carryingCargo && visit.boat != null;
-        if (event.action == RouteEvent.Action.ACCEPT) {
+        if (event.visitsBoard()) {
             if (visit.player == event.port && visit.boat != null) {
                 result.add(new Journey(visit.boat, empty(visit.player)));
-            } else if (canLeave) {
+            } else if (canLeave
+                    // Do not send the player to read a board if they could not then bring the boat.
+                    && (event.action == RouteEvent.Action.ACCEPT
+                            || !travel.summons.isEmpty()
+                            || !playerJourneys(event.port, visit.boat, visit.boat)
+                                    .isEmpty())) {
                 result.addAll(playerJourneys(visit.player, event.port, visit.boat));
             }
         }

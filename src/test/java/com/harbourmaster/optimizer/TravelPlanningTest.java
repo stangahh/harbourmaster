@@ -100,6 +100,25 @@ public class TravelPlanningTest {
     }
 
     @Test
+    public void boardCheckTeleportsThePlayerWithoutTheBoat() {
+        RoutePlan plan = new RouteOptimizer(graph(), context(false, List.of(teleport(D, 0), teleport(A, 0)), List.of()))
+                .visitBoard(B, null, D);
+
+        assertTrue(plan.available);
+        assertEquals(
+                List.of(TravelStep.Kind.TELEPORT),
+                plan.legs.get(0).steps.stream().map(step -> step.kind).collect(Collectors.toList()));
+    }
+
+    @Test
+    public void boardCheckSailsWhenThePlayerCouldNotGetBackToTheBoat() {
+        RoutePlan plan =
+                new RouteOptimizer(graph(), context(false, List.of(teleport(D, 0)), List.of())).visitBoard(A, null, D);
+
+        assertTrue(plan.legs.get(0).sailingOnly());
+    }
+
+    @Test
     public void offersOnOneBoardAreAcceptedTogetherBeforeSummoning() {
         PortGraph graph = new PortGraph((from, to, size) -> Optional.empty());
         graph.setBoatSize(BoatSize.SKIFF);
