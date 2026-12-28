@@ -13,8 +13,10 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.CancellationException;
 import net.runelite.api.coords.WorldPoint;
 
@@ -96,6 +98,9 @@ final class TravelRoutePlanner {
             if (!visit.leg.steps.isEmpty()) {
                 legs.add(visit.leg);
             }
+            if (visit.event.action == RouteEvent.Action.ACCEPT && acceptEarlier(stops, visit)) {
+                continue;
+            }
             if (stops.isEmpty() || stops.get(stops.size() - 1).port != visit.player || !visit.leg.steps.isEmpty()) {
                 stops.add(new RouteStop(visit.player, List.of(visit.event), visit.leg));
                 continue;
@@ -113,6 +118,30 @@ final class TravelRoutePlanner {
         }
         return new RoutePlan(
                 true, "", legs.stream().mapToDouble(leg -> leg.distance).sum(), legs, stops);
+    }
+
+    /**
+     * Summoning the boat does not move the player, so offers on the same board are still accepted together before it.
+     * Never moves an offer ahead of a delivery, which may be what frees its task slot.
+     */
+    private static boolean acceptEarlier(List<RouteStop> stops, Visit visit) {
+        for (int index = stops.size() - 1; index >= 0; index--) {
+            RouteStop stop = stops.get(index);
+            if (stop.port != visit.player
+                    || stop.events.stream().anyMatch(event -> event.action == RouteEvent.Action.DELIVER)) {
+                return false;
+            }
+            int accepted = (int) stop.events.stream()
+                    .takeWhile(event -> event.action == RouteEvent.Action.ACCEPT)
+                    .count();
+            if (accepted > 0) {
+                List<RouteEvent> events = new ArrayList<>(stop.events);
+                events.add(accepted, visit.event);
+                stops.set(index, new RouteStop(stop.port, events, stop.arrival));
+                return true;
+            }
+        }
+        return false;
     }
 
     private Journey[] journeys(
@@ -170,12 +199,26 @@ final class TravelRoutePlanner {
                 result.add(new Journey(event.port, join(visit.player, event.port, back.leg, sailing)));
             }
         }
-        if (!loaded && canLeave && visit.boat != event.port) {
-            for (Journey outward : playerJourneys(visit.player, event.port, visit.boat)) {
-                for (TravelMethod summon : travel.summons) {
-                    result.add(new Journey(
-                            event.port,
-                            join(visit.player, event.port, outward.leg, summon.leg(event.port, event.port))));
+        if (!loaded && canLeave && visit.player != null) {
+            Set<Port> meetingPorts = new LinkedHashSet<>(List.of(event.port, visit.player));
+            for (TravelMethod method : travel.methods) {
+                if (method.destination != null) {
+                    meetingPorts.add(method.destination);
+                }
+            }
+            meetingPorts.remove(visit.boat);
+            for (Port meeting : meetingPorts) {
+                RouteLeg onward = meeting == event.port
+                        ? empty(meeting)
+                        : graph.route(meeting, event.port).orElse(null);
+                if (onward == null) {
+                    continue;
+                }
+                for (Journey outward : playerJourneys(visit.player, meeting, visit.boat)) {
+                    for (TravelMethod summon : travel.summons) {
+                        RouteLeg summoned = join(visit.player, meeting, outward.leg, summon.leg(meeting, meeting));
+                        result.add(new Journey(event.port, join(visit.player, event.port, summoned, onward)));
+                    }
                 }
             }
         }
