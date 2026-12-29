@@ -356,6 +356,7 @@ public class HarbourmasterPlugin extends Plugin {
         previousPlanInputs = null;
         previousCourierPlan = null;
         previousPlanRequest = null;
+        boardCheckPending = false;
     }
 
     private void refresh() {
@@ -390,11 +391,7 @@ public class HarbourmasterPlugin extends Plugin {
                 : null;
         summonPort = boatTravel != null
                         && TravelTracker.shouldSummon(
-                                goal,
-                                ports.getDock(),
-                                boatTravel,
-                                travelTracker.teleportFocus(client, boatTravel.boat),
-                                held.stream().anyMatch(task -> task.carried() > 0))
+                                goal, ports.getDock(), boatTravel, held.stream().anyMatch(task -> task.carried() > 0))
                 ? ports.getDock()
                 : null;
         TravelContext availableTravel = config.useTeleports() ? boatTravel : null;
@@ -709,10 +706,7 @@ public class HarbourmasterPlugin extends Plugin {
                             request.freeSlots,
                             request.tasksUntilReset);
                 }
-                if (request.routeToUpdate == null) {
-                    clientThread.invokeLater(() -> boardCheckPending = goToBoard);
-                }
-                clientThread.invokeLater(() -> publishPlan(request, routeSnapshot, plan));
+                clientThread.invokeLater(() -> publishPlan(request, routeSnapshot, plan, goToBoard));
             } catch (CancellationException ignored) {
                 // A newer request or clearing the plan cancelled this calculation.
             } catch (RuntimeException exception) {
@@ -721,12 +715,13 @@ public class HarbourmasterPlugin extends Plugin {
         });
     }
 
-    private void publishPlan(CourierPlanRequest request, PortGraph routeSnapshot, CourierPlan plan) {
+    private void publishPlan(CourierPlanRequest request, PortGraph routeSnapshot, CourierPlan plan, boolean goToBoard) {
         if (!running || pendingPlanRequest != request) {
             return;
         }
         portGraph.mergeComputedRoutes(routeSnapshot);
         if (request.routeToUpdate == null) {
+            boardCheckPending = goToBoard;
             progress.plan(plan.route);
             if (request.travel == null && plan.selectedOffers.isEmpty()) {
                 routeTracker.update(request.start, request.boatPosition, request.held);

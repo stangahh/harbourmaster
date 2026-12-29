@@ -42,6 +42,7 @@ public final class RouteStatusOverlay extends OverlayPanel {
         // A planned journey already says how to travel.
         Port summonPort = plugin.getSummonPort();
         if (summonPort != null
+                && config.showRouteOverlay()
                 && (guidance == DockGuidance.NONE || !config.showDockChecklist())
                 && (state.currentLeg == null || state.currentLeg.sailingOnly())) {
             title(summonPort.name + " dock", config.activeRouteColor());

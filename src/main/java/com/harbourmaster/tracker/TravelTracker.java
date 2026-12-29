@@ -87,18 +87,14 @@ public final class TravelTracker {
         return travel == null ? client.getVarbitValue(VarbitID.SAILING_LAST_PERSONAL_BOAT_BOARDED) : travel.boat;
     }
 
-    public static boolean shouldSummon(PlanningGoal goal, Port dock, TravelContext travel, int focus, boolean loaded) {
+    public static boolean shouldSummon(PlanningGoal goal, Port dock, TravelContext travel, boolean loaded) {
         return goal.hunts(dock)
                 && !travel.aboard
                 && travel.boatPort != null
+                && !travel.summons.isEmpty()
                 && travel.boatPort != dock
-                && focus > 0
                 // Summoning destroys task cargo in the hold.
                 && !loaded;
-    }
-
-    public int teleportFocus(Client client, int boat) {
-        return boat >= 1 && boat <= FOCUS.length ? client.getVarbitValue(FOCUS[boat - 1]) : 0;
     }
 
     public double speed(Client client, TravelContext travel) {

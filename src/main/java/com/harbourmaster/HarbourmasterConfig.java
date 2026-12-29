@@ -16,8 +16,8 @@ public interface HarbourmasterConfig extends Config {
             keyName = "huntSoup",
             name = "Mode",
             description =
-                    "Courier XP plans for the most courier XP per hour. Soup: Maximum Efficiency puts the best route "
-                            + "you can use first: Aldarin, otherwise Ardougne. Soup: Maximum Chill repeats Port Sarim and Pandemonium tasks. "
+                    "Courier XP plans for the most courier XP per hour. Soup: Maximum Efficiency hunts Aldarin, otherwise "
+                            + "Ardougne, and sends you to that noticeboard when the trip is worth it. Soup: Maximum Chill repeats Port Sarim and Pandemonium tasks. "
                             + "The Soup modes are best saved for after 99 Sailing.",
             position = -1)
     default SoupHuntMode huntSoup() {
