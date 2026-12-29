@@ -146,6 +146,10 @@ final class TravelRoutePlanner {
 
     private Journey[] journeys(
             Visit visit, RouteEvent event, boolean loaded, boolean initial, WorldPoint boatPosition) {
+        // A board check can differ from an acceptance on the same board, so it is kept out of the caches.
+        if (event.action == RouteEvent.Action.CHECK) {
+            return findJourneys(visit, event, loaded, initial, boatPosition).toArray(new Journey[0]);
+        }
         boolean accept = event.visitsBoard();
         if (visit.player == null || visit.boat == null) {
             return initialJourneys.computeIfAbsent(
