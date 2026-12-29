@@ -1,7 +1,7 @@
 package com.harbourmaster.model;
 
 public enum SoupHuntMode {
-    OFF("Maximum Experience"),
+    OFF("Courier XP"),
     EASY("Soup: Maximum Chill"),
     FASTEST("Soup: Maximum Efficiency");
 

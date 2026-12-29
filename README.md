@@ -47,7 +47,7 @@ If recommendations are missing, check that:
 
 Choose a **Mode** in the settings. The Soup modes hunt the Sailing pet and are best saved for after 99 Sailing.
 
-- **Maximum Experience** (default): the most courier XP per hour.
+- **Courier XP** (default): the most courier XP per hour.
 - **Soup: Maximum Efficiency**: Aldarin and Sunset Coast tasks, or Ardougne if you can't use Aldarin. Enable the teleports and boat summoning you have.
 - **Soup: Maximum Chill**: Port Sarim and Pandemonium tasks.
 
