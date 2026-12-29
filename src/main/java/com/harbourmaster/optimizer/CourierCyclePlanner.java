@@ -141,15 +141,11 @@ public final class CourierCyclePlanner {
             return 0;
         }
         double reward = tasks.stream().mapToInt(goal::reward).sum();
-        double firstTicks = ticks(first);
-        double lapTicks = ticks(lap) + sailing.sailingTicks(lap.stops.get(lap.stops.size() - 1).port, board);
+        double firstTicks = CourierTimeModel.routeTicks(first);
+        double lapTicks = CourierTimeModel.routeTicks(lap)
+                + sailing.sailingTicks(lap.stops.get(lap.stops.size() - 1).port, board);
         int laps = (tasksUntilReset + tasks.size() - 1) / tasks.size();
         return laps * reward / (firstTicks + (laps - 1) * lapTicks);
-    }
-
-    private static double ticks(RoutePlan route) {
-        // An empty time model leaves out the current trip. One reward per hour is 6,000 ticks.
-        return 6000 / new CourierTimeModel(0, 0).experiencePerHour(route, 1);
     }
 
     public CourierPlan checkBoard(Port start, WorldPoint boatPosition) {

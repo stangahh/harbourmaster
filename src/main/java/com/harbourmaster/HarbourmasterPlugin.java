@@ -380,9 +380,10 @@ public class HarbourmasterPlugin extends Plugin {
         ports.update(client, noticeboard.isOpen() ? noticeboard.getPort() : null);
         List<ActiveTask> held = activeTasks.read(
                 client::getVarbitValue, client::getVarpValue, catalog::byId, catalog::isIgnoredTask, ports.getStart());
+        int level = client.getRealSkillLevel(Skill.SAILING);
         goal = config.huntSoup()
                 .goal(
-                        client.getRealSkillLevel(Skill.SAILING),
+                        level,
                         config.huntSoup() == SoupHuntMode.FASTEST
                                 && Quest.CHILDREN_OF_THE_SUN.getState(client) == QuestState.FINISHED);
         // The summon reminder needs to know where the boat is even when the planner does not use teleports.
@@ -458,7 +459,6 @@ public class HarbourmasterPlugin extends Plugin {
         if (noticeboard.isDetailsOpen() || noticeboard.isOpeningDetails()) {
             return;
         }
-        int level = client.getRealSkillLevel(Skill.SAILING);
         int capacity = Math.min(5, 1 + client.getVarbitValue(VarbitID.PORT_TASK_EXTRA_SLOTS_UNLOCKED));
         int freeSlots = Math.max(0, capacity - activeTasks.occupiedSlots(client::getVarbitValue));
         Map<Port, List<CourierTask>> observedOffers = offerCycles.offers();
