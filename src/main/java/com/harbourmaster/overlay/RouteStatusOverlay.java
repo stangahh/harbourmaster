@@ -92,6 +92,12 @@ public final class RouteStatusOverlay extends OverlayPanel {
         } else if (config.showRouteOverlay() && !state.route.available) {
             title("Route unavailable", config.activeRouteColor());
             line(state.route.reason, Color.LIGHT_GRAY);
+        } else if (config.showRouteOverlay()
+                && state.freeSlots > 0
+                && config.huntSoup().isHunting()
+                && !config.rankOffers()) {
+            title("Soup routing is off", Color.ORANGE);
+            line("Turn on Highlight recommended offers", Color.WHITE);
         } else if (config.showRouteOverlay() && state.freeSlots > 0) {
             title("Check a noticeboard", config.activeRouteColor());
             line("Open the board to choose courier tasks", Color.WHITE);
