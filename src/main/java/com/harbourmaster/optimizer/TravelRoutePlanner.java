@@ -176,11 +176,8 @@ final class TravelRoutePlanner {
             if (visit.player == event.port && visit.boat != null) {
                 result.add(new Journey(visit.boat, empty(visit.player)));
             } else if (canLeave
-                    // Do not send the player to read a board if they could not then bring the boat.
-                    && (event.action == RouteEvent.Action.ACCEPT
-                            || !travel.summons.isEmpty()
-                            || !playerJourneys(event.port, visit.boat, visit.boat)
-                                    .isEmpty())) {
+                    // Nothing follows a board check, so without a summon the boat has to come on this journey.
+                    && (event.action == RouteEvent.Action.ACCEPT || !travel.summons.isEmpty())) {
                 result.addAll(playerJourneys(visit.player, event.port, visit.boat));
             }
         }

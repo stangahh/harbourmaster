@@ -100,8 +100,9 @@ public class TravelPlanningTest {
     }
 
     @Test
-    public void boardCheckTeleportsThePlayerWithoutTheBoat() {
-        RoutePlan plan = new RouteOptimizer(graph(), context(false, List.of(teleport(D, 0), teleport(A, 0)), List.of()))
+    public void boardCheckTeleportsThePlayerWhenTheBoatCanBeSummoned() {
+        TravelMethod summon = new TravelMethod(null, A, 1, TravelStep.Kind.SUMMON, "Summon", 1, null);
+        RoutePlan plan = new RouteOptimizer(graph(), context(false, List.of(teleport(D, 0)), List.of(summon)))
                 .visitBoard(B, null, D);
 
         assertTrue(plan.available);
@@ -111,10 +112,11 @@ public class TravelPlanningTest {
     }
 
     @Test
-    public void boardCheckSailsWhenThePlayerCouldNotGetBackToTheBoat() {
-        RoutePlan plan =
-                new RouteOptimizer(graph(), context(false, List.of(teleport(D, 0)), List.of())).visitBoard(A, null, D);
+    public void boardCheckBringsTheBoatWhenItCannotBeSummoned() {
+        RoutePlan plan = new RouteOptimizer(graph(), context(false, List.of(teleport(D, 0), teleport(A, 0)), List.of()))
+                .visitBoard(A, null, D);
 
+        assertTrue(plan.available);
         assertTrue(plan.legs.get(0).sailingOnly());
     }
 
